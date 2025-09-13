@@ -81,49 +81,75 @@ class ResumeMatcher:
 
             # Get the overall match score from analysis
             base_score = match_analysis.get("overall_match_score", 0) or 0
+            technology_score = match_analysis.get("technology_match_score", 0) or 0
 
-            # Apply additional scoring criteria
+            # Apply additional scoring criteria with heavier weight on technology matching
             bonus_points = 0
             penalty_points = 0
 
+            # Heavy penalty for critical missing skills (especially technology skills)
+            critical_missing = match_analysis.get("critical_missing_skills", []) or []
+            if len(critical_missing) >= 3:
+                penalty_points += 30  # Major penalty for missing many critical skills
+            elif len(critical_missing) >= 2:
+                penalty_points += 20
+            elif len(critical_missing) >= 1:
+                penalty_points += 10
+
+            # Technology match bonus/penalty - this is the key improvement
+            if technology_score >= 80:
+                bonus_points += 15  # Strong technology match
+            elif technology_score >= 60:
+                bonus_points += 5   # Decent technology match
+            elif technology_score <= 30:
+                penalty_points += 25  # Poor technology match - major penalty
+
             # Bonus for having many matching skills
             matching_skills = match_analysis.get("matching_skills", []) or []
-            if len(matching_skills) >= 5:
+            if len(matching_skills) >= 7:
                 bonus_points += 10
-            elif len(matching_skills) >= 3:
+            elif len(matching_skills) >= 5:
                 bonus_points += 5
 
-            # Penalty for many missing critical skills
+            # Standard penalty for many missing skills
             missing_skills = match_analysis.get("missing_skills", []) or []
-            if len(missing_skills) >= 5:
-                penalty_points += 15
-            elif len(missing_skills) >= 3:
+            if len(missing_skills) >= 7:
                 penalty_points += 10
+            elif len(missing_skills) >= 5:
+                penalty_points += 5
 
             # Bonus for relevant experience
             experience_relevance = match_analysis.get("experience_relevance", "") or ""
             if (
                 "highly relevant" in experience_relevance.lower()
                 or "excellent" in experience_relevance.lower()
+                or "perfect" in experience_relevance.lower()
             ):
                 bonus_points += 10
             elif (
                 "relevant" in experience_relevance.lower()
                 or "good" in experience_relevance.lower()
+                or "suitable" in experience_relevance.lower()
             ):
                 bonus_points += 5
 
-            # Calculate final score (ensure it stays within 0-100 range)
-            final_score = max(0, min(100, base_score + bonus_points - penalty_points))
+            # Calculate final score with emphasis on technology matching
+            # Weight the technology score more heavily in the final calculation
+            weighted_score = (base_score * 0.6) + (technology_score * 0.4)
+            final_score = max(0, min(100, weighted_score + bonus_points - penalty_points))
 
             # Add calculated fields to candidate
-            candidate["final_score"] = final_score
+            candidate["final_score"] = round(final_score, 1)
+            candidate["technology_match_score"] = technology_score
             candidate["bonus_points"] = bonus_points
             candidate["penalty_points"] = penalty_points
             candidate["ranking_details"] = {
                 "base_score": base_score,
+                "technology_score": technology_score,
+                "weighted_score": round(weighted_score, 1),
                 "matching_skills_count": len(matching_skills),
                 "missing_skills_count": len(missing_skills),
+                "critical_missing_count": len(critical_missing),
                 "experience_relevance_rating": self._rate_experience_relevance(
                     experience_relevance
                 ),

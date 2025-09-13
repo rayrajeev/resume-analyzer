@@ -206,7 +206,7 @@ if st.button(
                 # Detailed analysis for top candidates
                 st.header("🔍 Detailed Analysis")
 
-                for i, candidate in enumerate(candidates[:3]):  # Show top 3
+                for i, candidate in enumerate(candidates[:10]):  # Show top 3
                     with st.expander(
                         f"#{candidate['rank']} - {candidate['filename']} ({candidate.get('final_score', 0)}%)"
                     ):
